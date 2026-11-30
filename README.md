@@ -73,7 +73,7 @@ MIC-50-90 runs on Python 3.11 to 3.13 and needs only NumPy and SciPy.
 
 To use the container on files in the current folder, add `-v "$PWD:/data" -w /data`.
 
-**Galaxy, with nothing to install.** The tools *MIC-50-90 distribution bounds*, *laboratory report* and *check a received report* run in a web browser on [usegalaxy.eu](https://usegalaxy.eu/?tool_id=mic_50_90_distribution), [usegalaxy.org](https://usegalaxy.org/?tool_id=mic_50_90_distribution) and [usegalaxy.org.au](https://usegalaxy.org.au/?tool_id=mic_50_90_distribution). They are published in the Galaxy Tool Shed by the Intergalactic Utilities Commission as [suite_mic_50_90](https://toolshed.g2.bx.psu.edu/view/iuc/suite_mic_50_90); the wrappers are maintained in [galaxyproject/tools-iuc](https://github.com/galaxyproject/tools-iuc/tree/main/tools/mic_50_90).
+**Galaxy, with nothing to install.** The tools *MIC-50-90 distribution bounds*, *laboratory report* and *check a received report* run in a web browser on [usegalaxy.eu](https://usegalaxy.eu/?tool_id=mic_50_90_distribution), [usegalaxy.org](https://usegalaxy.org/?tool_id=mic_50_90_distribution) and [usegalaxy.org.au](https://usegalaxy.org.au/?tool_id=mic_50_90_distribution). No account is needed to use them; a free account only keeps your results between sessions. They are published in the Galaxy Tool Shed by the Intergalactic Utilities Commission as [suite_mic_50_90](https://toolshed.g2.bx.psu.edu/view/iuc/suite_mic_50_90); the wrappers are maintained in [galaxyproject/tools-iuc](https://github.com/galaxyproject/tools-iuc/tree/main/tools/mic_50_90).
 
 ## Choosing the analysis
 
