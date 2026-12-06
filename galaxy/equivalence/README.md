@@ -27,7 +27,7 @@ For every Galaxy job the script downloads the outputs and the inputs exactly as 
 
 The eleven files that are not identical byte for byte are seven `results.json` files, three HTML reports and the laboratory `results.csv`; they record how long each step took. The tables in `results/` give the SHA-256 of every file on both sides.
 
-The same eight analyses can be inspected in a published history on usegalaxy.org, with every input, parameter and output, and imported with one click: <https://usegalaxy.org/u/maciek_k/h/mic-50-90-galaxy-and-command-line>. Its inputs were loaded directly from release v2.0.0 on GitHub, and its outputs pass the same comparison.
+The same eight analyses can be inspected in a published history on usegalaxy.org, with every input, parameter and output, and imported with one click: <https://usegalaxy.org/published/history?id=bbd44e69cb8906b5311f6d4e68b4ee17>. Its inputs were loaded directly from release v2.0.0 on GitHub, and its outputs pass the same comparison.
 
 ## Repeating the check
 
