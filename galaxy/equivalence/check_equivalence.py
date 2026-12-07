@@ -13,6 +13,8 @@ Example:
 
 Without --api-key the analyses run in an anonymous Galaxy session, which
 usegalaxy.org and usegalaxy.org.au allow; other servers need an API key.
+With --history the script checks the jobs of an existing history, such as a
+published one, instead of running new ones; no account is needed for that.
 """
 
 import argparse
@@ -99,10 +101,14 @@ NEGATIVE_CONTROL_CASE = "ampicillin"
 
 
 class Galaxy:
-    def __init__(self, server, api_key=None):
+    def __init__(self, server, api_key=None, history=None):
         self.base = server.rstrip("/")
         self.s = requests.Session()
-        if api_key:
+        if history:
+            if api_key:
+                self.s.headers["x-api-key"] = api_key
+            self.history = history
+        elif api_key:
             self.s.headers["x-api-key"] = api_key
             self.history = self.post("/api/histories", {"name": "MIC-50-90 2.0.0: Galaxy and command line"})["id"]
         else:
@@ -231,23 +237,9 @@ def lower_one_count(workdir):
     path.write_text(json.dumps(data, indent=2))
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--server", default="https://usegalaxy.org")
-    ap.add_argument("--api-key", default=os.environ.get("GALAXY_API_KEY"))
-    ap.add_argument("--runner", choices=["docker", "apptainer", "chroot"], default="docker")
-    ap.add_argument("--rootfs", type=Path, help="unpacked copy of the image, for --runner chroot")
-    ap.add_argument("--image", default=IMAGE)
-    ap.add_argument("--vector-level", choices=sorted(VECTOR_LEVELS), default="avx2")
-    ap.add_argument("--out", type=Path, help="CSV file for the comparison table")
-    args = ap.parse_args()
-    if args.runner == "chroot" and not args.rootfs:
-        ap.error("--runner chroot needs --rootfs")
-
-    host = re.sub(r"^https?://", "", args.server.rstrip("/"))
-    gx = Galaxy(args.server, args.api_key)
+def run_cases(gx):
+    """Run the eight analyses in a new history and return their jobs, outputs and stored inputs."""
     uploads, jobs, results, stored = {}, {}, {}, {}
-
     for case, tool, params in CASES:
         inputs = {}
         for key, value in params.items():
@@ -271,6 +263,64 @@ def main():
         for value in job["inputs"].values():
             meta = gx.get(f"/api/datasets/{value['id']}")
             stored[meta["uuid"].replace("-", "")] = stored[meta["uuid"]] = gx.raw(value["id"])
+    return jobs, results, stored
+
+
+def jobs_in_history(gx):
+    """Find the eight analyses in an existing history and return their jobs, outputs and stored inputs."""
+    main_input = {}
+    for case, tool, params in CASES:
+        names = [Path(v[1]).name for k, v in params.items() if k in ("source|distribution", "source|summaries")]
+        main_input[(tool, names[0] if names else None)] = case
+    jobs, results, stored, seen = {}, {}, {}, set()
+    for item in gx.get(f"/api/histories/{gx.history}/contents", v="dev", keys="id,deleted"):
+        if item["deleted"]:
+            continue
+        job_id = gx.get(f"/api/datasets/{item['id']}", keys="creating_job")["creating_job"]
+        if job_id in seen:
+            continue
+        seen.add(job_id)
+        job = gx.get(f"/api/jobs/{job_id}", full="true")
+        tool = job["tool_id"].split("/")[-2] if "/" in job["tool_id"] else job["tool_id"]
+        if not tool.startswith("mic_50_90"):
+            continue
+        metas = [gx.get(f"/api/datasets/{v['id']}") for v in job["inputs"].values()]
+        names = [m["name"].split("/")[-1] for m in metas]
+        case = main_input.get((tool, None)) or next((main_input[(tool, n)] for n in names if (tool, n) in main_input), None)
+        if case is None or case in jobs:
+            continue
+        print(f"{case}: Galaxy job {job['state']}, {tool} {job['tool_id'].split('/')[-1]}", flush=True)
+        if job["state"] != "ok":
+            sys.exit(f"{case}: Galaxy job did not finish: {job['state']}")
+        jobs[case], results[case] = job, {name: o["id"] for name, o in job["outputs"].items()}
+        for value, meta in zip(job["inputs"].values(), metas):
+            stored[meta["uuid"].replace("-", "")] = stored[meta["uuid"]] = gx.raw(value["id"])
+    missing = [case for case, _, _ in CASES if case not in jobs]
+    if missing:
+        sys.exit(f"history {gx.history} lacks: {', '.join(missing)}")
+    return jobs, results, stored
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--server", default="https://usegalaxy.org")
+    ap.add_argument("--api-key", default=os.environ.get("GALAXY_API_KEY"))
+    ap.add_argument("--runner", choices=["docker", "apptainer", "chroot"], default="docker")
+    ap.add_argument("--rootfs", type=Path, help="unpacked copy of the image, for --runner chroot")
+    ap.add_argument("--image", default=IMAGE)
+    ap.add_argument("--vector-level", choices=sorted(VECTOR_LEVELS), default="avx2")
+    ap.add_argument("--history", help="check the jobs of an existing history, such as a published one, instead of running them")
+    ap.add_argument("--out", type=Path, help="CSV file for the comparison table")
+    args = ap.parse_args()
+    if args.runner == "chroot" and not args.rootfs:
+        ap.error("--runner chroot needs --rootfs")
+
+    host = re.sub(r"^https?://", "", args.server.rstrip("/"))
+    gx = Galaxy(args.server, args.api_key, args.history)
+    if args.history:
+        jobs, results, stored = jobs_in_history(gx)
+    else:
+        jobs, results, stored = run_cases(gx)
 
     table = []
     with tempfile.TemporaryDirectory(dir=args.rootfs if args.runner == "chroot" else None) as tmp:
@@ -297,7 +347,7 @@ def main():
         if not r["identical_without_run_times"]:
             print(f"  different: {r['case']} {r['file']}")
 
-    out_path = args.out or Path(__file__).with_name("results") / f"{host}.csv"
+    out_path = args.out or Path(__file__).with_name("results") / f"{'history-' if args.history else ''}{host}.csv"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     stamp = datetime.date.today().isoformat()
     with open(out_path, "w", newline="") as fh:
