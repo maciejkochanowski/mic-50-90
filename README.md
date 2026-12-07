@@ -100,7 +100,7 @@ Every function of version 2.0.0 was evaluated separately. Three of the results:
 - In 601 public surveillance collections reduced to MIC50, MIC90 and range, one named count narrowed an open category by a median of 84%.
 - In 180 reporting tasks from 60 surveillance collections, 115 published counts instead of 405 kept all 1809 answers checkable.
 
-Protocols, inputs, scripts and results are in [`evaluation/`](https://github.com/maciejkochanowski/mic-50-90/tree/main/evaluation). [`README_REVIEWER.md`](https://github.com/maciejkochanowski/mic-50-90/blob/main/README_REVIEWER.md) and the [reproduction package](https://doi.org/10.5281/zenodo.24455780) recreate every figure and example number of the article and its supplements.
+Protocols, inputs, scripts and results are in [`evaluation/`](https://github.com/maciejkochanowski/mic-50-90/tree/main/evaluation). [`README_REVIEWER.md`](https://github.com/maciejkochanowski/mic-50-90/blob/main/README_REVIEWER.md) and the [reproduction package](https://doi.org/10.5281/zenodo.24455780) recreate every figure and example number of the [article](https://doi.org/10.64898/2026.11.29.769956) and its supplements.
 
 ## Documentation
 
@@ -118,6 +118,10 @@ Changes between versions are listed in [`CHANGELOG.md`](https://github.com/macie
 > Kochanowski M. MIC-50-90: A Python package for bounding MIC distributions from incomplete susceptibility reports. Version 2.0.0 [software]. Zenodo; 2026. https://doi.org/10.5281/zenodo.24442629
 
 [`CITATION.cff`](https://github.com/maciejkochanowski/mic-50-90/blob/main/CITATION.cff) holds the same record for reference managers. All archived versions share [doi:10.5281/zenodo.23297915](https://doi.org/10.5281/zenodo.23297915).
+
+The article that describes version 2.0.0 is available as a preprint:
+
+> Kochanowski M. MIC-50-90: A Python package for bounding MIC distributions from incomplete susceptibility reports [preprint]. bioRxiv; 2026. https://doi.org/10.64898/2026.11.29.769956
 
 ## License and contact
 
