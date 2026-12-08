@@ -3,6 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/mic-50-90)](https://pypi.org/project/mic-50-90/)
 [![Bioconda](https://img.shields.io/conda/vn/bioconda/mic-50-90)](https://bioconda.github.io/recipes/mic-50-90/README.html)
 [![Tests](https://github.com/maciejkochanowski/mic-50-90/actions/workflows/tests.yml/badge.svg)](https://github.com/maciejkochanowski/mic-50-90/actions/workflows/tests.yml)
+[![Reproduce](https://github.com/maciejkochanowski/mic-50-90/actions/workflows/reproduce.yml/badge.svg)](https://github.com/maciejkochanowski/mic-50-90/actions/workflows/reproduce.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23297915.svg)](https://doi.org/10.5281/zenodo.23297915)
 [![License](https://img.shields.io/pypi/l/mic-50-90)](https://github.com/maciejkochanowski/mic-50-90/blob/main/LICENSE.txt)
 
@@ -100,7 +101,61 @@ Every function of version 2.0.0 was evaluated separately. Three of the results:
 - In 601 public surveillance collections reduced to MIC50, MIC90 and range, one named count narrowed an open category by a median of 84%.
 - In 180 reporting tasks from 60 surveillance collections, 115 published counts instead of 405 kept all 1809 answers checkable.
 
-Protocols, inputs, scripts and results are in [`evaluation/`](https://github.com/maciejkochanowski/mic-50-90/tree/main/evaluation). [`README_REVIEWER.md`](https://github.com/maciejkochanowski/mic-50-90/blob/main/README_REVIEWER.md) and the [reproduction package](https://doi.org/10.5281/zenodo.24455780) recreate every figure and example number of the [article](https://doi.org/10.64898/2026.11.29.769956) and its supplements.
+## Every result of the article can be checked
+
+Version 2.0.0 is the version described in the [article](https://doi.org/10.64898/2026.11.29.769956). Every figure, every number of the worked examples, every Galaxy result and every number of the evaluation can be checked from public material. Each check compares its output with the recorded result and reports any difference, and negative controls show that a change of a single isolate does not go unnoticed.
+
+| What you can check | How | Time | Result |
+|---|---|---|---|
+| The analyses of the article, in a browser | Two published Galaxy histories | 5 min | Every input, parameter and output of eight analyses |
+| All 31 figures and the 122 numbers of the worked examples | One command | about 10 min | 31 of 31 figures identical, 122 of 122 numbers match |
+| That the comparison catches an error | Two negative controls | 1 to 5 min | A change of one isolate is reported |
+| Galaxy against the command line | `galaxy/equivalence` | | 39 of 39 output files identical apart from run times, on two public servers |
+| The evaluation (Section 2.5, Appendix D) | `evaluation/` | 5 min to 1 h on a laptop | 267 of 282 numbers identical, the other 15 are run times |
+| The cluster runs | Reproduction package on Zenodo | | 9731 of 9731 files match their SHA-256 |
+| The code | Tests, mutation testing, Lean | | 1607 of 1607 tests passed, 1294 of 1327 mutations detected, 29 theorems checked |
+
+### 1. See the analyses without installing anything
+
+Two published Galaxy histories, on [usegalaxy.org](https://usegalaxy.org/published/history?id=bbd44e69cb8906b5311f6d4e68b4ee17) and [usegalaxy.org.au](https://usegalaxy.org.au/published/history?id=a6e389a98c2d16787279ded1de292ac8), hold eight analyses from the article and its appendices, with every input, parameter and output; one click imports them into your own account. One of them is the ampicillin example above, in which category 0.5 mg/L holds 1–32 of 67 isolates from the summaries alone and 2–7 once the published count is added (Figure 3 of the article).
+
+### 2. Reproduce every figure and number with one command
+
+In a fresh Python 3.11–3.13 environment:
+
+```console
+git clone https://github.com/maciejkochanowski/mic-50-90
+cd mic-50-90
+python -m pip install -r figures/requirements-figures.txt
+python -m pip install --no-deps --require-hashes -r reproducibility/released-package.txt
+python reproducibility/reproduce_article.py --out reproduction-output
+```
+
+The second install takes this release from PyPI and verifies its SHA-256. The last command redraws all 31 figures of the article, its supplements and the Technical Archive, recomputes the 122 numbers of the worked examples, compares each with the recorded figure or printed value, and ends with
+
+```text
+REPRODUCED: 31 of 31 figures identical to the recorded figures, 122 of 122 numbers match
+```
+
+The same run gives the same 122 numbers on Linux, Windows and macOS, and PDF files of all 31 figures identical byte for byte (Appendix D.12, Table D.5). GitHub repeats it, together with the Lean check, after every change and once a week.
+
+### 3. Try to break it
+
+`python reproducibility/negative_controls.py figures` adds one isolate to a published count and the comparison reports that Figure 1 differs (under a minute). `python reproducibility/negative_controls.py numbers` removes one isolate from the ampicillin count and the comparison reports that 8 of the 122 numbers differ (about 5 minutes).
+
+### 4. Galaxy gives the same results as the command line
+
+[`galaxy/equivalence`](galaxy/equivalence) runs the eight analyses with all three Galaxy tools and both input formats, downloads every input and output exactly as Galaxy stored it, and repeats each job on the command line in the container that Galaxy uses. On usegalaxy.org and usegalaxy.org.au all 39 output files agree apart from the recorded run times, 28 of them byte for byte, and a negative control that changes one count by one isolate is detected. The check can be repeated on a published history without an account:
+
+```console
+python galaxy/equivalence/check_equivalence.py --server https://usegalaxy.org.au --history a6e389a98c2d16787279ded1de292ac8 --runner docker
+```
+
+### 5. The evaluation behind Section 2.5 and Appendix D
+
+[`evaluation/`](https://github.com/maciejkochanowski/mic-50-90/tree/main/evaluation) holds the protocol, public inputs, scripts and results of every comparison, with one command each in `evaluation/README.md`; the settings were chosen on development data and then tested, unchanged, on confirmation data. `evaluation/results/tables/article_numbers.csv` sets 282 reported numbers beside the values the scripts produce. On a laptop, `python evaluation/examples_check.py` reruns the worked examples (5 to 10 minutes) and `python evaluation/verify_subsets.py` recomputes seeded subsets of every simulation (about an hour on two cores). The cluster jobs and their records are in the [reproduction package](https://doi.org/10.5281/zenodo.24455780), whose files `sha256sum -c MANIFEST.sha256` checks.
+
+The test counts, coverage and the mutation record are in `evaluation/results/software_checks/`, and `formal/` checks the algebraic core of the endpoint theorem in Lean 4. [`README_REVIEWER.md`](https://github.com/maciejkochanowski/mic-50-90/blob/main/README_REVIEWER.md) gathers all of this in one place.
 
 ## Documentation
 
